@@ -18,7 +18,8 @@ export const forgotPassSchema = z.object({
 export const otpSchema = z.object({
   otp: z
     .string({ error: "OTP is required" })
-    .min(1, { message: "OTP is required" }),
+    .length(4, { message: "OTP must be 4 digits" })
+    .regex(/^\d{4}$/, { message: "OTP must be 4 digits" }),
 });
 
 export const resetPassSchema = z.object({
