@@ -1,5 +1,6 @@
 "use client";
 
+import { useDebounce } from "@/hooks/useDebounce";
 import React, { useState } from "react";
 import { Table, Input, Avatar, Tag, Tooltip, ConfigProvider } from "antd";
 import { Search, Trash, Eye, Filter } from "lucide-react";
@@ -13,6 +14,7 @@ import toast from "react-hot-toast";
 
 export default function FeedbackTable() {
   const [searchText, setSearchText] = useState("");
+  const debouncedSearch = useDebounce(searchText);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [selectedData, setSelectedData] = useState(null);
 
@@ -20,7 +22,7 @@ export default function FeedbackTable() {
   const { data: feedbackData, isLoading } = useGetComplainsQuery({
     page: 1,
     limit: 10,
-    searchText,
+    searchText: debouncedSearch,
   });
   // delete feedback API call here
   const [deleteFeedback, { isLoading: isDeleting }] =

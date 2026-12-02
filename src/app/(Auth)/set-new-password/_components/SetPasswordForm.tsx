@@ -19,10 +19,17 @@ export default function SetPasswordForm() {
 
   const onSubmit = async (data) => {
     try {
-      const res = await resetPassword(data).unwrap();
+      const email = localStorage.getItem("forgetPasswordEmail");
+      if (!email) {
+        toast.error("Session expired. Please start forgot password again.");
+        router.push("/forgot-password");
+        return;
+      }
+      const res = await resetPassword({ ...data, email }).unwrap();
       if (res?.success) {
         toast.success(res?.message || "Password reset successfully");
         localStorage.removeItem("forgetPasswordToken");
+        localStorage.removeItem("forgetPasswordEmail");
         router.push("/login");
       }
     } catch (error) {
@@ -72,6 +79,7 @@ export default function SetPasswordForm() {
           size="large"
           className="!h-10 w-full !font-semibold"
           loading={isLoading}
+          htmlType="submit"
           style={{
             background: "linear-gradient(180deg, #D83578 0%, #962E84 100%)",
           }}

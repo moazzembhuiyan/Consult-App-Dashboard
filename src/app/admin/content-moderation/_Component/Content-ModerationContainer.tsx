@@ -1,19 +1,25 @@
 "use client";
+import { useDebounce } from "@/hooks/useDebounce";
 import CustomCountUp from "@/components/CustomCountUp/CustomCountUp";
 import React, { useState } from "react";
 import ContentTable from "./ContentTable";
 import { useGetContentModerationQuery } from "@/redux/api/content-moderationApi";
 import SkeletonCard from "@/components/SkeletonCard/SkeletonCard";
 import TableSkeleton from "@/components/SkeletonCard/TableSkeleton";
+import { Select } from "antd";
 
 export default function ContentModerationContainer() {
   const [searchText, setSearchText] = useState("");
+  const debouncedSearch = useDebounce(searchText);
   const [currentPage, setCurrentPage] = useState(1);
+  // server-side filter, e.g. "pending_review" (QA #68)
+  const [moderationStatus, setModerationStatus] = useState<string>("");
   // get all feed from api
   const { data: feeds, isLoading } = useGetContentModerationQuery({
     limit: 10,
     page: currentPage,
-    searchText,
+    searchText: debouncedSearch,
+    moderationStatus,
   });
 
   const userStats = [
@@ -84,6 +90,23 @@ export default function ContentModerationContainer() {
         ))}
       </section>
       {/*============= Content Moderation Section table================ */}
+      <div className="flex items-center justify-end gap-3">
+        <span className="text-sm text-gray-600">Moderation status:</span>
+        <Select
+          value={moderationStatus}
+          style={{ width: 200 }}
+          onChange={(v) => {
+            setModerationStatus(v);
+            setCurrentPage(1);
+          }}
+          options={[
+            { value: "", label: "All" },
+            { value: "pending_review", label: "Pending review" },
+            { value: "restrict", label: "Restricted" },
+            { value: "activate", label: "Activated" },
+          ]}
+        />
+      </div>
       <ContentTable
         setSearchText={setSearchText}
         setCurrentPage={setCurrentPage}

@@ -11,7 +11,7 @@ const ContentModerationApi = baseApi.injectEndpoints({
       invalidatesTags: ["contentModeration"],
     }),
     getContentModeration: builder.query<any, any>({
-      query: ({ limit, page, searchText }) => {
+      query: ({ limit, page, searchText, moderationStatus }) => {
         let url = "/feeds";
 
         const params = new URLSearchParams();
@@ -19,6 +19,8 @@ const ContentModerationApi = baseApi.injectEndpoints({
         if (limit) params.append("limit", limit);
         if (page) params.append("page", page);
         if (searchText) params.append("searchTerm", searchText);
+        if (moderationStatus)
+          params.append("moderationStatus", moderationStatus);
 
         if (params.toString()) {
           url += `?${params.toString()}`;

@@ -16,6 +16,7 @@ import ViolationModal from "./ContentViewModal";
 import moment from "moment";
 import { useUpdateContentModerationMutation } from "@/redux/api/content-moderationApi";
 import toast from "react-hot-toast";
+import { useSearchParams } from "next/navigation";
 
 const { TextArea } = AntInput;
 
@@ -64,8 +65,10 @@ export default function ContentTable({
     recordKey: string | null;
     label: string;
   };
-  const [open, setOpen] = useState(false);
-  const [selectedRow, setSelectedRow] = useState<any>(null);
+  // Opened from a notification: /admin/content-moderation?feed=<feedId>
+  const feedFromUrl = useSearchParams().get("feed");
+  const [open, setOpen] = useState(!!feedFromUrl);
+  const [selectedRow, setSelectedRow] = useState<any>(feedFromUrl);
 
   // Reason modal state
   const [reasonModal, setReasonModal] = useState<ReasonModalState>({
@@ -188,6 +191,7 @@ export default function ContentTable({
       filters: [
         { text: "Active", value: "active" },
         { text: "Restricted", value: "restrict" },
+        { text: "Pending review", value: "pending_review" },
       ],
       filterIcon: (filtered) => (
         <Filter
@@ -200,10 +204,16 @@ export default function ContentTable({
       render: (status) => (
         <Tag
           color={
-            status === "activate" || status === "warn_user" ? "yellow" : "red"
+            status === "pending_review"
+              ? "orange"
+              : status === "activate" || status === "warn_user"
+                ? "yellow"
+                : "red"
           }
         >
-          {(status || "—").toUpperCase()}
+          {status === "pending_review"
+            ? "PENDING REVIEW"
+            : (status || "—").toUpperCase()}
         </Tag>
       ),
     },

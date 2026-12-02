@@ -6,6 +6,7 @@ import Image from "next/image";
 import moment from "moment";
 import { useState } from "react";
 import ExpertBookingsModal from "./ExpertBookingsModal";
+import EditUserContactModal from "./EditUserContactModal";
 import { UserX } from "lucide-react";
 
 const STAT_COLORS = {
@@ -38,6 +39,7 @@ export default function ProfileModal({
   selectedUser?: any;
 }) {
   const [bookingsModalOpen, setBookingsModalOpen] = useState(false);
+  const [editField, setEditField] = useState<"email" | "phone" | null>(null);
   const handleCancel = () => setOpen(false);
 
   const { data, isLoading, isError } = useGetSingleUserQuery(selectedUser?.id, {
@@ -51,7 +53,7 @@ export default function ProfileModal({
     ? `${user.firstName || ""} ${user.lastName || ""}`.trim()
     : selectedUser?.name || "—";
 
-  const photo = user?.photoUrl || selectedUser?.userImg || <UserX size={112} />;
+  const photo: string | null = user?.photoUrl || selectedUser?.userImg || null;
 
   return (
     <Modal
@@ -196,8 +198,24 @@ export default function ProfileModal({
 
               {/* Contact & info */}
               <Section title="Contact & Info">
-                <InfoRow label="Email" value={user.email} />
-                <InfoRow label="Phone" value={user.phoneNumber} />
+                <InfoRow
+                  label="Email"
+                  value={user.email}
+                  onEdit={() => setEditField("email")}
+                />
+                <InfoRow
+                  label="Phone"
+                  value={user.phoneNumber}
+                  onEdit={() => setEditField("phone")}
+                />
+                <InfoRow
+                  label="Date of Birth"
+                  value={
+                    user.dob
+                      ? `${moment(user.dob).format("MMM D, YYYY")} (${moment().diff(moment(user.dob), "years")} yrs)`
+                      : null
+                  }
+                />
                 <InfoRow label="Country" value={user.country} />
                 <InfoRow label="Timezone" value={user.timeZone} />
                 <InfoRow label="User ID" value={user.id} />
@@ -217,6 +235,56 @@ export default function ProfileModal({
                 />
                 <InfoRow label="Referral Code" value={user.referralCode} />
               </Section>
+
+              {/* Warnings (QA #70) */}
+              <div>
+                <SectionTitle>
+                  Warnings ({user.warningCount ?? user.warnings?.length ?? 0})
+                </SectionTitle>
+                {user.warnings?.length > 0 ? (
+                  <div className="space-y-2">
+                    {[...user.warnings].reverse().map((w, i) => (
+                      <div
+                        key={w._id || i}
+                        className="rounded-xl border border-yellow-100 bg-yellow-50 p-3 text-sm"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                          <span>
+                            {w.createdAt || w.date
+                              ? moment(w.createdAt || w.date).format("lll")
+                              : "—"}
+                          </span>
+                          <span>
+                            Source:{" "}
+                            {w.feed || w.post || w.feedId ? (
+                              <a
+                                className="text-blue-600 underline"
+                                href={`/admin/content-moderation?feed=${
+                                  w.feed?._id || w.feed || w.post || w.feedId
+                                }`}
+                              >
+                                Post
+                              </a>
+                            ) : (
+                              "Admin"
+                            )}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-gray-800">
+                          {w.reason || "No reason provided"}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-500">No warnings.</p>
+                )}
+                {user.lastWarnedAt && (
+                  <p className="mt-2 text-xs text-gray-400">
+                    Last warned: {moment(user.lastWarnedAt).format("lll")}
+                  </p>
+                )}
+              </div>
 
               {/* Expert-only: pricing */}
               {isExpert && (
@@ -382,6 +450,16 @@ export default function ProfileModal({
         )}
       </div>
 
+      <EditUserContactModal
+        open={!!editField}
+        field={editField || "email"}
+        userId={selectedUser?.id || user?._id}
+        currentValue={
+          editField === "phone" ? user?.phoneNumber : user?.email
+        }
+        onClose={() => setEditField(null)}
+      />
+
       <ExpertBookingsModal
         open={bookingsModalOpen}
         setOpen={setBookingsModalOpen}
@@ -411,8 +489,8 @@ function ProfileHeader({ user, fullName, photo, isExpert }) {
             className="relative h-28 w-28 rounded-full border-4 border-white object-cover shadow-xl"
           />
         ) : (
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-200">
-            <UserX size={24} color="#9CA3AF" />
+          <div className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-gray-200 shadow-xl">
+            <UserX size={48} color="#9CA3AF" />
           </div>
         )}
       </div>
@@ -498,12 +576,29 @@ function TagSection({
   );
 }
 
-function InfoRow({ label, value }) {
+function InfoRow({
+  label,
+  value,
+  onEdit,
+}: {
+  label: string;
+  value: any;
+  onEdit?: () => void;
+}) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-gray-50 py-2 last:border-0">
       <span className="text-sm text-gray-500">{label}</span>
       <span className="text-right text-sm font-medium text-gray-900">
         {value || "—"}
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="ml-3 text-xs font-semibold text-blue-600 hover:underline"
+          >
+            Edit
+          </button>
+        )}
       </span>
     </div>
   );

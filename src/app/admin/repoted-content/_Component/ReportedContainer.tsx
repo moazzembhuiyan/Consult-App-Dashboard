@@ -1,5 +1,6 @@
 "use client";
 
+import { useDebounce } from "@/hooks/useDebounce";
 import { useState } from "react";
 import { useGetReportedContentQuery } from "@/redux/api/reportedContentApi";
 import ReportedTable from "./ReportedTable";
@@ -8,13 +9,14 @@ import ReportDetailModal from "./ReportDetailModal";
 export default function ReportedContainer() {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchText, setSearchText] = useState("");
+  const debouncedSearch = useDebounce(searchText);
   const [selectedReportId, setSelectedReportId] = useState(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
   const { data, isLoading, isFetching } = useGetReportedContentQuery({
     limit: 10,
     page: currentPage,
-    searchText,
+    searchText: debouncedSearch,
   });
 
   const handleView = (reportId) => {

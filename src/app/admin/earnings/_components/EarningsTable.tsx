@@ -1,5 +1,6 @@
 "use client";
 
+import { useDebounce } from "@/hooks/useDebounce";
 import {
   ConfigProvider,
   Input,
@@ -22,6 +23,7 @@ const { RangePicker } = DatePicker;
 export default function EarningsTable() {
   const [showEarningModal, setShowEarningModal] = useState(false);
   const [searchText, setSearchText] = useState("");
+  const debouncedSearch = useDebounce(searchText);
   const [status, setStatus] = useState(undefined);
   const [dateRange, setDateRange] = useState<
     [Dayjs | null, Dayjs | null] | null
@@ -35,7 +37,7 @@ export default function EarningsTable() {
   const { data, isLoading } = useGetTransactionsQuery({
     limit: 10,
     page: currentPage,
-    searchText: searchText || undefined,
+    searchText: debouncedSearch || undefined,
     status: status || undefined,
     startDate: startDate || undefined,
     endDate: endDate || undefined,

@@ -10,8 +10,11 @@ import {
   Users,
   CalendarCheck,
   ShieldCheck,
+  Flag,
+  MessageSquareWarning,
   ArrowRightLeft,
   Wallet,
+  Banknote,
   Settings,
   Shapes,
   FileText,
@@ -24,7 +27,68 @@ import { usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { useDispatch } from "react-redux";
 
-const SidebarContainer = ({ collapsed }) => {
+const ICON = { size: 20, strokeWidth: 2 };
+
+// key === route segment under /admin.
+// Not listed on purpose (unfinished pages using placeholder data):
+// analytics-reporting, manage-subscription, about-us
+const NAV_ITEMS = [
+  { key: "dashboard", label: "Dashboard", icon: <House {...ICON} /> },
+  { key: "account-details", label: "Accounts", icon: <Users {...ICON} /> },
+  {
+    key: "booking-details",
+    label: "Bookings",
+    icon: <CalendarCheck {...ICON} />,
+  },
+  {
+    key: "content-moderation",
+    label: "Content Moderation",
+    icon: <ShieldCheck {...ICON} />,
+  },
+  {
+    key: "repoted-content",
+    label: "Reported Content",
+    icon: <Flag {...ICON} />,
+  },
+  {
+    key: "complain",
+    label: "Complaints",
+    icon: <MessageSquareWarning {...ICON} />,
+  },
+  {
+    key: "payment-&-transaction",
+    label: "Payments",
+    icon: <ArrowRightLeft {...ICON} />,
+  },
+  { key: "earnings", label: "Earnings", icon: <Banknote {...ICON} /> },
+  {
+    key: "withdrawals-management",
+    label: "Withdrawals",
+    icon: <Wallet {...ICON} />,
+  },
+  { key: "category", label: "Categories", icon: <Shapes {...ICON} /> },
+  {
+    key: "general-settings",
+    label: "Settings",
+    icon: <Settings {...ICON} />,
+  },
+  {
+    key: "terms-conditions",
+    label: "Terms & Conditions",
+    icon: <FileText {...ICON} />,
+  },
+  { key: "privacy-policy", label: "Privacy Policy", icon: <Lock {...ICON} /> },
+];
+
+const SidebarContainer = ({
+  collapsed,
+  isMobile = false,
+  onNavigate,
+}: {
+  collapsed: boolean;
+  isMobile?: boolean;
+  onNavigate?: () => void;
+}) => {
   const dispatch = useDispatch();
   const router = useRouter();
   const pathname = usePathname();
@@ -32,92 +96,51 @@ const SidebarContainer = ({ collapsed }) => {
   const handleMenuClick = ({ key }) => {
     if (key === "logout") {
       dispatch(logout());
-      router.push("/login");
+      router.replace("/login");
       toast.success("Logged out successfully");
+      return;
     }
+    onNavigate?.();
   };
 
   const navLinks = [
-    {
-      key: "dashboard",
-      icon: <House size={20} strokeWidth={2} />,
-      label: <Link href="/admin/dashboard">Dashboard</Link>,
-    },
-    {
-      key: "account-details",
-      icon: <Users size={20} strokeWidth={2} />,
-      label: <Link href="/admin/account-details">Accounts</Link>,
-    },
-    {
-      key: "booking-details",
-      icon: <CalendarCheck size={20} strokeWidth={2} />,
-      label: <Link href="/admin/booking-details">Bookings</Link>,
-    },
-    {
-      key: "content-moderation",
-      icon: <ShieldCheck size={20} strokeWidth={2} />,
-      label: <Link href="/admin/content-moderation">Content Moderation</Link>,
-    },
-    {
-      key: "payment-&-transaction",
-      icon: <ArrowRightLeft size={20} strokeWidth={2} />,
-      label: <Link href="/admin/payment-&-transaction">Payments</Link>,
-    },
-    {
-      key: "withdrawals-management",
-      icon: <Wallet size={20} strokeWidth={2} />,
-      label: <Link href="/admin/withdrawals-management">Withdrawals</Link>,
-    },
-    {
-      key: "general-settings",
-      icon: <Settings size={20} strokeWidth={2} />,
-      label: <Link href="/admin/general-settings">Settings</Link>,
-    },
-    {
-      key: "category",
-      icon: <Shapes size={20} strokeWidth={2} />,
-      label: <Link href="/admin/category">Categories</Link>,
-    },
-    {
-      key: "terms-conditions",
-      icon: <FileText size={20} strokeWidth={2} />,
-      label: <Link href="/admin/terms-conditions">Terms & Conditions</Link>,
-    },
-    {
-      key: "privacy-policy",
-      icon: <Lock size={20} strokeWidth={2} />,
-      label: <Link href="/admin/privacy-policy">Privacy Policy</Link>,
-    },
-    {
-      key: "logout",
-      icon: <LogOut size={20} strokeWidth={2} />,
-      label: "Logout",
-    },
+    ...NAV_ITEMS.map((item) => ({
+      key: item.key,
+      icon: item.icon,
+      label: <Link href={`/admin/${item.key}`}>{item.label}</Link>,
+    })),
+    { key: "logout", icon: <LogOut {...ICON} />, label: "Logout" },
   ];
 
-  // Get the active menu key from the current path
-  const selectedKey =
-    navLinks.find((item) => pathname?.includes(item.key))?.key || "dashboard";
+  // Active item: the route segment right after /admin/
+  const segment = pathname?.split("/")[2];
+  const selectedKey = NAV_ITEMS.some((i) => i.key === segment)
+    ? segment
+    : "dashboard";
 
   return (
     <Sider
-      width={300}
+      width={280}
       theme="light"
       trigger={null}
       collapsible
       collapsed={collapsed}
+      collapsedWidth={isMobile ? 0 : 80}
       style={{
-        paddingInline: collapsed ? 8 : 12,
+        paddingInline: collapsed ? (isMobile ? 0 : 8) : 12,
         paddingBlock: 24,
         backgroundColor: "#000000",
-        maxHeight: "100vh",
+        height: "100vh",
         overflow: "auto",
+        ...(isMobile
+          ? { position: "fixed", left: 0, top: 0, zIndex: 1000 }
+          : {}),
       }}
       className="scroll-hide"
     >
       {/* Logo */}
       <div className="mb-8 flex items-center justify-center">
-        <Link href="/">
+        <Link href="/admin/dashboard" aria-label="Go to dashboard">
           <Image
             src={logo}
             alt="Logo"

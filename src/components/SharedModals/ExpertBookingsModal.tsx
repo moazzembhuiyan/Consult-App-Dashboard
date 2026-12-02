@@ -21,7 +21,6 @@ export default function ExpertBookingsModal({
   expertId,
   expertName,
 }) {
-  console.log("🚀 ~ ExpertBookingsModal ~ expertName:", expertId);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [searchText, setSearchText] = useState(""); // debounced value

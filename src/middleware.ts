@@ -1,32 +1,38 @@
 import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { isAdminToken } from "@/utils/token";
 
-export function middleware(request) {
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-pathname", request.nextUrl.pathname);
+const AUTH_ROUTES = [
+  "/login",
+  "/forgot-password",
+  "/otp-verification",
+  "/set-new-password",
+];
 
+export function middleware(request: NextRequest) {
   const { nextUrl } = request;
+  const token = request.cookies.get("consultz_token")?.value;
 
-  const isLoggedIn = request.cookies.get("consultz_token")?.value;
+  // Must be a well-formed token that belongs to an admin. Expiry is handled by
+  // the API + refresh-token flow, so an expired access token can still refresh.
+  const isLoggedIn = isAdminToken(token);
+  const isAuthRoute = AUTH_ROUTES.includes(nextUrl.pathname);
 
-  const isAuthRoute =
-    nextUrl.pathname === "/login" ||
-    nextUrl.pathname === "/forgot-password" ||
-    nextUrl.pathname === "/otp-verification" ||
-    nextUrl.pathname === "/set-new-password";
+  if (isLoggedIn && isAuthRoute) {
+    return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+  }
 
-  // Logged in users redirect from /login
-  if (isLoggedIn && isAuthRoute)
-    return NextResponse.redirect(new URL("/", request.url));
+  if (!isLoggedIn && !isAuthRoute) {
+    const res = NextResponse.redirect(new URL("/login", request.url));
+    if (token) res.cookies.delete("consultz_token"); // drop invalid cookie
+    return res;
+  }
 
-  // Not logged in users redirect from protected routes
-  if (!isLoggedIn && !isAuthRoute)
-    return NextResponse.redirect(new URL("/login", request.url));
+  return NextResponse.next();
 }
 
 export const config = {
   matcher: [
-    // ✅ exclude firebase service worker
-    "/((?!api|_next/static|_next/image|favicon.ico|firebase-messaging-sw.js|nouser.png).*)",
-    "/admin/:path*",
+    "/((?!api|_next/static|_next/image|favicon.ico|favicon-16x16.png|favicon-32x32.png|apple-touch-icon.png|site.webmanifest|firebase-messaging-sw.js|nouser.png|.*\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
   ],
 };

@@ -1,9 +1,10 @@
 "use client";
+import { useDebounce } from "@/hooks/useDebounce";
 import { getApiErrorMessage } from "@/utils/customMessage";
-import { Image, Input, Table } from "antd";
+import { Image, Input, Modal, Table } from "antd";
 import { Tooltip } from "antd";
 import { ConfigProvider } from "antd";
-import { Filter, Search, Trophy, Trash2 } from "lucide-react";
+import { AlertTriangle, Filter, Search, Trophy, Trash2 } from "lucide-react";
 import { Eye } from "lucide-react";
 import { UserX } from "lucide-react";
 import { CheckCircle } from "lucide-react";
@@ -25,17 +26,21 @@ export default function BussinessAccDetailsTable({
   limit?: number;
 }) {
   const [searchText, setSearchText] = useState("");
+  const debouncedSearch = useDebounce(searchText);
   const [currentPage, setCurrentPage] = useState(1);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [pointModalOpen, setPointModalOpen] = useState(false);
   const [role, setRole] = useState<string | null>(null);
   const [selectedUser, SetSelecteduser] = useState<any>(null);
+  // Warn user (reason required) - QA #70
+  const [warnTarget, setWarnTarget] = useState<any>(null);
+  const [warnReason, setWarnReason] = useState("");
 
   // User data with query parameters
   const { data: users, isLoading } = useGetAllusersQuery({
     limit: limit || 10,
     page: currentPage,
-    searchText,
+    searchText: debouncedSearch,
   });
 
   const data = users?.data?.userList?.map((user, inx) => {
@@ -50,6 +55,10 @@ export default function BussinessAccDetailsTable({
       // Basic Info
       email: user?.email || "N/A",
       contact: user?.phoneNumber || "N/A",
+
+      // Date of birth / age (QA #5/#6)
+      dob: user?.dob || null,
+      warningCount: user?.warningCount ?? 0,
 
       // Date (Formatted)
       date: moment(user?.createdAt).format("DD-MM-YYYY-HH:mm"),
@@ -81,16 +90,19 @@ export default function BussinessAccDetailsTable({
     useChangeUserStatusMutation();
 
   // Approve / Block / Unblock handler
-  const handleApproveUser = async (id, status) => {
+  const handleApproveUser = async (id, status, reason?: string) => {
     try {
       const payload = {
         userId: id,
         status: status,
+        ...(reason ? { reason } : {}),
       };
       const res = await changeUserStatus(payload).unwrap();
 
       if (res?.data?.message) {
         toast.success(res?.data?.message || "User status updated successfully");
+      } else {
+        toast.success(res?.message || "User status updated successfully");
       }
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Failed to update user status"));
@@ -136,6 +148,20 @@ export default function BussinessAccDetailsTable({
             <Trophy color="#1B70A6" size={22} />
           </button>
         </Tooltip>
+
+        {/* Warn user - reason is required */}
+        {status !== "blocked" && userType !== "admin" && (
+          <Tooltip title="Warn User">
+            <button
+              onClick={() => {
+                setWarnTarget(record);
+                setWarnReason("");
+              }}
+            >
+              <AlertTriangle color="#FA8C16" size={22} />
+            </button>
+          </Tooltip>
+        )}
 
         {/* Conditional buttons based on status */}
         {status === "pending" && (
@@ -268,6 +294,21 @@ export default function BussinessAccDetailsTable({
       ),
     },
     {
+      title: "Age / DOB",
+      dataIndex: "dob",
+      render: (dob) =>
+        dob ? (
+          <div>
+            <p>{moment(dob).format("DD-MM-YYYY")}</p>
+            <p className="text-xs text-gray-500">
+              {moment().diff(moment(dob), "years")} yrs
+            </p>
+          </div>
+        ) : (
+          "N/A"
+        ),
+    },
+    {
       title: "Joining Date",
       dataIndex: "date",
     },
@@ -287,7 +328,7 @@ export default function BussinessAccDetailsTable({
         />
       ),
       onFilter: (value, record) => record.status === value,
-      render: (value) => (
+      render: (value, record) => (
         <span
           className={`rounded-full px-3 py-1 text-sm font-semibold ${
             value === "active"
@@ -298,6 +339,9 @@ export default function BussinessAccDetailsTable({
           }`}
         >
           {value}
+          {value === "warning" && record?.warningCount > 0
+            ? ` (${record.warningCount})`
+            : ""}
         </span>
       ),
     },
@@ -347,6 +391,36 @@ export default function BussinessAccDetailsTable({
         role={role}
         selectedUser={selectedUser}
       />
+
+      <Modal
+        centered
+        destroyOnClose
+        open={!!warnTarget}
+        title={`Warn ${warnTarget?.name || "user"}`}
+        okText="Send Warning"
+        confirmLoading={changeUserStatusLoading}
+        onCancel={() => setWarnTarget(null)}
+        onOk={async () => {
+          if (!warnReason.trim()) {
+            toast.error("Please provide a reason");
+            return;
+          }
+          await handleApproveUser(warnTarget?.id, "warning", warnReason.trim());
+          setWarnTarget(null);
+        }}
+      >
+        <p className="mb-2 text-sm text-gray-600">
+          The user will get an in-app notification and an email with this reason.
+        </p>
+        <Input.TextArea
+          rows={4}
+          value={warnReason}
+          onChange={(e) => setWarnReason(e.target.value)}
+          maxLength={300}
+          showCount
+          placeholder="Reason for the warning"
+        />
+      </Modal>
 
       <PointMangementModal
         open={pointModalOpen}

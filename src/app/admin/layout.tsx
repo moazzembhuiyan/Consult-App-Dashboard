@@ -2,50 +2,67 @@
 
 import HeaderContainer from "@/components/shared/HeaderContainer/HeaderContainer";
 import SidebarContainer from "@/components/shared/SidebarContainer/SidebarContainer";
+import { selectToken } from "@/redux/features/authSlice";
+import { isAdminToken } from "@/utils/token";
 import { useMediaQuery } from "@react-hook/media-query";
 import { Layout } from "antd";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { useSelector } from "react-redux";
 const { Content } = Layout;
 
 export default function AdminLayout({ children }) {
+  const router = useRouter();
+  const token = useSelector(selectToken);
+  const isAdmin = isAdminToken(token);
+
+  const isMobile = useMediaQuery("only screen and (max-width: 1024px)");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  // Check if small screen
-  const screenSizeLessThan1300 = useMediaQuery(
-    "only screen and (max-width: 1300px)",
-  );
-
-  // Show prompt to collapse sidebar if screen size is less than 1300px
+  // Role guard: only a logged-in admin may see anything under /admin
   useEffect(() => {
-    if (screenSizeLessThan1300 && !sidebarCollapsed) {
-      toast.success(
-        "Small screen detected! If content doesn't fit better please collapse the sidebar by clicking the menu button on top-left",
-        {
-          duration: 2500,
-        },
-      );
-    }
-  }, [screenSizeLessThan1300, sidebarCollapsed]);
+    if (!isAdmin) router.replace("/login");
+  }, [isAdmin, router]);
+
+  // Collapse the sidebar automatically on small screens
+  useEffect(() => {
+    setSidebarCollapsed(isMobile);
+  }, [isMobile]);
+
+  if (!isAdmin) return null;
 
   return (
-    <Layout style={{ height: "100vh", overflow: "auto" }}>
-      <SidebarContainer collapsed={sidebarCollapsed}></SidebarContainer>
+    <Layout style={{ height: "100vh", overflow: "hidden" }}>
+      <SidebarContainer
+        collapsed={sidebarCollapsed}
+        isMobile={isMobile}
+        onNavigate={() => isMobile && setSidebarCollapsed(true)}
+      />
 
-      <Layout>
+      {/* Backdrop for the mobile drawer */}
+      {isMobile && !sidebarCollapsed && (
+        <div
+          className="fixed inset-0 z-[999] bg-black/50"
+          onClick={() => setSidebarCollapsed(true)}
+          aria-hidden="true"
+        />
+      )}
+
+      <Layout style={{ minWidth: 0 }}>
         <HeaderContainer
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
-        ></HeaderContainer>
+          isMobile={isMobile}
+        />
 
         <Content
           style={{
-            height: "100vh",
-            maxHeight: "100vh",
+            flex: 1,
             overflow: "auto",
             backgroundColor: "#FBFEFF",
-            paddingInline: "40px",
-            paddingTop: "30px",
+            paddingInline: isMobile ? 16 : 40,
+            paddingTop: isMobile ? 16 : 30,
+            paddingBottom: 32,
           }}
         >
           {children}

@@ -4,13 +4,13 @@ const FinancialApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getTransactionsData: builder.query<any, any>({
       query: ({ page, limit, searchText }) => ({
-        url: `/payments?page=${page}&limit=${limit}&searchTerm=${searchText}`,
+        url: `/payments?page=${page}&limit=${limit}&searchTerm=${encodeURIComponent(searchText ?? "")}`,
         method: "GET",
       }),
     }),
     getWithdrawalRequests: builder.query<any, any>({
       query: ({ page, limit, searchText }) => ({
-        url: `/withdraw?page=${page}&limit=${limit}&searchTerm=${searchText}`,
+        url: `/withdraw?page=${page}&limit=${limit}&searchTerm=${encodeURIComponent(searchText ?? "")}`,
         method: "GET",
       }),
       providesTags: ["withdrawalRequests"],
@@ -33,7 +33,7 @@ const FinancialApi = baseApi.injectEndpoints({
 
     getRefundRequests: builder.query<any, any>({
       query: ({ page, limit, searchText }) => ({
-        url: `/refunds?page=${page}&limit=${limit}&searchTerm=${searchText}`,
+        url: `/refunds?page=${page}&limit=${limit}&searchTerm=${encodeURIComponent(searchText ?? "")}`,
         method: "GET",
       }),
       providesTags: ["refundRequests"],

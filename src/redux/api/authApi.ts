@@ -11,14 +11,14 @@ const authApi = baseApi.injectEndpoints({
     }),
     verifyEmail: builder.mutation<any, any>({
       query: (data) => ({
-        url: "/otp/verify-otp",
+        url: "/otp/verify-with-email",
         method: "POST",
         body: data,
       }),
     }),
     resendOtp: builder.mutation<any, any>({
       query: (data) => ({
-        url: "/otp/resend-otp",
+        url: "/otp/send-otp-in-email",
         method: "POST",
         body: { email: data },
       }),
@@ -34,7 +34,7 @@ const authApi = baseApi.injectEndpoints({
 
     resetPassword: builder.mutation<any, any>({
       query: (data) => ({
-        url: "/auth/forget-password",
+        url: "/auth/reset-password",
         method: "POST",
         body: data,
       }),

@@ -10,7 +10,8 @@ import USelect from "@/components/Form/USelect";
 
 export default function CreateSubscriptionPlanModal({ open, setOpen }) {
   const onSubmit = (data) => {
-    console.log(data);
+    // TODO: wire to useCreateSubCriptionMutation / useUpdateSubCriptionMutation
+    void data;
   };
 
   return (

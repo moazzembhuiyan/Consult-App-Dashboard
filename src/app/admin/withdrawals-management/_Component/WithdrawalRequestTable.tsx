@@ -1,4 +1,5 @@
 "use client";
+import { useDebounce } from "@/hooks/useDebounce";
 import { getApiErrorMessage } from "@/utils/customMessage";
 
 import {
@@ -34,6 +35,7 @@ export default function WithdrawalRequestTables() {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
+  const debouncedSearch = useDebounce(searchText);
   const [status, setStatus] = useState(undefined);
   const [dateRange, setDateRange] = useState<
     [Dayjs | null, Dayjs | null] | null
@@ -52,7 +54,7 @@ export default function WithdrawalRequestTables() {
   const endDate = dateRange?.[1]?.format("YYYY-MM-DD");
 
   const { data: withdrawalData, isLoading } = useGetWithdrawalRequestsQuery({
-    searchTerm: searchText || undefined,
+    searchTerm: debouncedSearch || undefined,
     status: status || undefined,
     startDate: startDate || undefined,
     endDate: endDate || undefined,

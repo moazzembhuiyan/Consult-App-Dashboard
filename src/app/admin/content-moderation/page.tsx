@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import ContentModerationContainer from "./_Component/Content-ModerationContainer";
 
 export const metadata = {
@@ -8,7 +9,9 @@ export const metadata = {
 export default function page() {
   return (
     <div>
-      <ContentModerationContainer />
+      <Suspense>
+        <ContentModerationContainer />
+      </Suspense>
     </div>
   );
 }

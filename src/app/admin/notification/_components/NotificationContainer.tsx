@@ -25,7 +25,7 @@ export default function NotificationContainer() {
     isFetching,
     refetch,
   } = useGetMyNotificationQuery(query, {
-    pollingInterval: 2000,
+    pollingInterval: 30000,
     refetchOnMountOrArgChange: true,
     refetchOnReconnect: true,
     refetchOnFocus: true,

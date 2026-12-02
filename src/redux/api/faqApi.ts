@@ -4,7 +4,7 @@ const FaqApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getFaqs: builder.query<any, any>({
       query: ({ searchText, currentPage, type }) => ({
-        url: `/faq?limit=10&page=${currentPage}&searchTerm=${searchText}&audience=${type}`,
+        url: `/faq?limit=10&page=${currentPage}&searchTerm=${encodeURIComponent(searchText ?? "")}&audience=${encodeURIComponent(type ?? "")}`,
         method: "GET",
       }),
       providesTags: ["faq"],

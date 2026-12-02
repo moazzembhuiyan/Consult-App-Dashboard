@@ -21,6 +21,7 @@ export default function ForgotPassForm() {
       if (res?.success) {
         toast.success(res?.message);
         localStorage.setItem("forgetPasswordToken", res?.data?.verifyToken);
+        localStorage.setItem("forgetPasswordEmail", data?.email);
         router.push("/otp-verification");
       }
     } catch (error) {

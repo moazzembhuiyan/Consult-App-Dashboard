@@ -51,7 +51,7 @@ const withDrawApi = baseApi.injectEndpoints({
     // (keep your old refund endpoints if still needed)
     getRefundRequests: builder.query<any, any>({
       query: ({ page, limit, searchText }) => ({
-        url: `/refunds?page=${page}&limit=${limit}&searchTerm=${searchText}`,
+        url: `/refunds?page=${page}&limit=${limit}&searchTerm=${encodeURIComponent(searchText ?? "")}`,
         method: "GET",
       }),
       providesTags: ["refundRequests"],

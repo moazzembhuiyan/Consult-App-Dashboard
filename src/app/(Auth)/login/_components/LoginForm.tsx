@@ -12,6 +12,7 @@ import { useSignInMutation } from "@/redux/api/authApi";
 import { jwtDecode } from "jwt-decode";
 import toast from "react-hot-toast";
 import { setUser } from "@/redux/features/authSlice";
+import { getDevicePayload } from "@/config/fcm";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -20,8 +21,13 @@ export default function LoginForm() {
 
   const onLoginSubmit = async (data) => {
     try {
+      // drop leftovers from an unfinished forgot-password flow, otherwise
+      // baseApi would send that old token as the Authorization header
+      localStorage.removeItem("forgetPasswordToken");
+      localStorage.removeItem("forgetPasswordEmail");
       const payload = {
         ...data,
+        ...getDevicePayload(), // fcmToken (dummy for now)
       };
       const res = await signin(payload).unwrap();
 

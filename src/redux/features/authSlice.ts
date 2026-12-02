@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import Cookies from "js-cookie";
+import { cookieLifetimeDays } from "@/utils/token";
 
 const initialState = {
   user: null,
@@ -12,20 +13,21 @@ const authSlice = createSlice({
   reducers: {
     setUser: (state, action) => {
       const { user, token } = action.payload;
-      console.log(
-        "action--------------------------------------------------",
-        action,
-      );
 
       state.user = user;
       state.token = token;
 
-      // Set token to cookie for middleware accessibility
-      Cookies.set("consultz_token", token, { path: "/" });
+      // Cookie is read by the middleware for route protection
+      Cookies.set("consultz_token", token, {
+        path: "/",
+        sameSite: "strict",
+        secure:
+          typeof window !== "undefined" && window.location.protocol === "https:",
+        expires: cookieLifetimeDays(token),
+      });
     },
 
     logout: (state) => {
-      // Remove token for cookies
       Cookies.remove("consultz_token", { path: "/" });
       state.user = null;
       state.token = null;
